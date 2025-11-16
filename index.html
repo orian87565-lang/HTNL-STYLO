@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>STYLO 2.0 – AI Style Discovery</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #18181b 0, #020617 55%);
+      color: #e5e7eb;
+      min-height: 100vh;
+    }
+
+    #app {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    header {
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: #9ca3af;
+    }
+
+    .layout {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (min-width: 900px) {
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 0.9fr);
+        gap: 16px;
+      }
+    }
+
+    .panel {
+      background: rgba(15, 23, 42, 0.96);
+      border-radius: 16px;
+      padding: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      backdrop-filter: blur(10px);
+    }
+
+    .panel h2 {
+      font-size: 1rem;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #f9fafb;
+    }
+
+    .badge-small {
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      color: #e5e7eb;
+    }
+
+    /* Chat */
+    #chat-log {
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(75, 85, 99, 0.7);
+      padding: 8px;
+      height: 210px;
+      overflow-y: auto;
+      font-size: 0.85rem;
+    }
+
+    .chat-row {
+      margin-bottom: 6px;
+    }
+
+    .chat-row span.role {
+      font-weight: 600;
+      margin-left: 4px;
+      font-size: 0.75rem;
+      color: #9ca3af;
+    }
+
+    .chat-row.user span.text {
+      color: #e5e7eb;
+    }
+
+    .chat-row.ai span.text {
+      color: #c4d3ff;
+    }
+
+    #chat-input {
+      width: 100%;
+      margin-top: 8px;
+      margin-bottom: 6px;
+      border-radius: 8px;
+      border: 1px solid rgba(75, 85, 99, 0.9);
+      padding: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      color: #e5e7eb;
+      resize: none;
+      height: 70px;
+      font-size: 0.85rem;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      font-weight: 500;
+      transition: transform 0.1s, box-shadow 0.1s, background 0.1s, opacity 0.1s;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(to right, #4f46e5, #a855f7);
+      color: white;
+      box-shadow: 0 8px 18px rgba(79, 70, 229, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(79, 70, 229, 0.45);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      color: #e5e7eb;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: rgba(15, 23, 42, 0.9);
+      transform: translateY(-1px);
+    }
+
+    .chat-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: #6b7280;
+    }
+
+    /* Swipe */
+    #swipe-card {
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.16), transparent 45%),
+                  radial-gradient(circle at bottom right, rgba(244, 63, 94, 0.16), transparent 45%),
+                  #020617;
+      padding: 12px;
+      min-height: 260px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #swipe-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      margin-bottom: 4px;
+    }
+
+    #swipe-card-main {
+      margin-top: 6px;
+    }
+
+    #swipe-card-main h3 {
+      font-size: 1rem;
+      margin-bottom: 2px;
+      color: #f9fafb;
+    }
+
+    .product-meta {
+      font-size: 0.75rem;
+      color: #9ca3af;
+      margin-bottom: 8px;
+    }
+
+    .product-tags {
+      font-size: 0.7rem;
+      margin-bottom: 8px;
+      color: #e5e7eb;
+    }
+
+    .product-tags span {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      margin-left: 4px;
+      margin-bottom: 2px;
+    }
+
+    .product-vibe {
+      font-size: 0.8rem;
+      color: #e5e7eb;
+      margin-bottom: 4px;
+    }
+
+    .product-extra {
+      font-size: 0.7rem;
+      color: #9ca3af;
+    }
+
+    .swipe-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .btn-like {
+      background: radial-gradient(circle at top, #22c55e, #16a34a);
+      color: #ecfdf5;
+      box-shadow: 0 8px 18px rgba(34, 197, 94, 0.35);
+    }
+
+    .btn-like:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(34, 197, 94, 0.45);
+    }
+
+    .btn-skip {
+      background: radial-gradient(circle at top, #f97316, #ea580c);
+      color: #fff7ed;
+      box-shadow: 0 8px 18px rgba(249, 115, 22, 0.35);
+    }
+
+    .btn-skip:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(249, 115, 22, 0.45);
+    }
+
+    #swipe-counter {
+      margin-top: 6px;
+      font-size: 0.75rem;
+      text-align: center;
+      color: #9ca3af;
+    }
+
+    .swipe-highlight {
+      box-shadow: 0 0 0 2px rgba(94, 234, 212, 0.8);
+      transition: box-shadow 0.4s ease-out;
+    }
+
+    /* Product image */
+    .product-image {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 8px;
+      background: radial-gradient(circle at top, #0f172a, #020617);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .product-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .image-placeholder {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      letter-spacing: 0.12em;
+    }
+
+    /* Summary */
+    #liked-list {
+      border-radius: 10px;
+      border: 1px solid rgba(75, 85, 99, 0.7);
+      padding: 8px;
+      max-height: 160px;
+      overflow-y: auto;
+      font-size: 0.8rem;
+    }
+
+    #liked-list ul {
+      list-style: none;
+      padding-right: 14px;
+    }
+
+    #liked-list li {
+      margin-bottom: 4px;
+      position: relative;
+    }
+
+    #liked-list li::before {
+      content: "•";
+      position: absolute;
+      right: -10px;
+      color: #a855f7;
+    }
+
+    #profile-output {
+      margin-top: 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(129, 140, 248, 0.8);
+      padding: 8px;
+      font-size: 0.8rem;
+      white-space: pre-line;
+      background: rgba(15, 23, 42, 0.95);
+    }
+
+    .helper-text {
+      font-size: 0.72rem;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>STYLO 2.0</h1>
+      <p>AI-like style discovery • Chat + Swipes + Smart profile</p>
+    </header>
+
+    <div class="layout">
+      <!-- Chat -->
+      <section class="panel">
+        <h2>
+          צ'אט עם הסטייליסט
+          <span class="badge-small">Step 1 · Talk</span>
+        </h2>
+        <div id="chat-log"></div>
+        <textarea id="chat-input" placeholder="תכתוב איך אתה אוהב להתלבש, איפה אתה הולך להיות (עבודה, לימודים, יציאות), מה לא תלבש בחיים... ואם אתה לא יודע – פשוט תרשום 'לא יודע'."></textarea>
+        <div class="chat-footer">
+          <button id="chat-send" class="btn btn-primary">שלח</button>
+          <span>המערכת מתרגמת טקסט + סוויפים למשקלי סטייל, צבעים ונוחות.</span>
+        </div>
+      </section>
+
+      <!-- Swipe -->
+      <section class="panel" id="swipe-panel">
+        <h2>
+          סוויפ על לוקים
+          <span class="badge-small">Step 2 · Swipe</span>
+        </h2>
+        <div id="swipe-card"></div>
+        <div class="swipe-actions">
+          <button id="btn-skip" class="btn btn-skip">✕ לא אהבתי</button>
+          <button id="btn-like" class="btn btn-like">♥ אהבתי</button>
+        </div>
+        <div id="swipe-counter"></div>
+        <p class="helper-text">המערכת לומדת מה ♥ ומה ✕ – גם על סטייל, גם על רמת נועזות, וגם על נוחות.</p>
+      </section>
+
+      <!-- Summary / Profile -->
+      <section class="panel">
+        <h2>
+          הפרופיל שלך
+          <span class="badge-small">Step 3 · Profile</span>
+        </h2>
+        <div id="liked-list">
+          עדיין לא בחרת לוקים. תתחיל לסוויפ ♥
+        </div>
+        <button id="btn-generate-profile" class="btn btn-primary" style="margin-top:8px;width:100%;">
+          צור לי פרופיל סטייל חכם
+        </button>
+        <div id="profile-output" style="margin-top:8px;">
+          כאן יופיע פרופיל הסטייל האישי שלך אחרי שתבחר לוקים.
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // ======================
+    // 1. "חנות" – מוצרים בסיסיים עם תמונות
+    // ======================
+    const baseProducts = [
+      {
+        sku: "STY-URB-0001",
+        name: "Oversized bomber jacket set",
+        brand: "Urban Pulse",
+        gender: "unisex",
+        category: "outerwear",
+        subcategory: "bomber jacket",
+        price: 119,
+        currency: "USD",
+        mainColor: "black",
+        sizes: ["XS", "S", "M", "L", "XL"],
+        fit: "oversized",
+        material: ["polyester", "cotton"],
+        season: ["fall", "winter"],
+        occasion: ["casual", "night-out"],
+        style: "Minimal streetwear",
+        tags: ["oversized", "bomber", "street", "unisex"],
+        badge: "CITY NIGHT",
+        vibe: "For night walks, rooftop hangs and late studio sessions.",
+        scoreTags: ["streetwear", "minimal", "night"],
+        imageUrl: "https://via.placeholder.com/480x600.png?text=Streetwear+Look"
+      },
+      {
+        sku: "STY-CLN-0002",
+        name: "Linen shirt & tailored trousers",
+        brand: "Calm Studio",
+        gender: "men",
+        category: "sets",
+        subcategory: "shirt & trousers",
+        price: 135,
+        currency: "USD",
+        mainColor: "beige",
+        sizes: ["S", "M", "L", "XL"],
+        fit: "regular",
+        material: ["linen", "cotton"],
+        season: ["spring", "summer"],
+        occasion: ["smart-casual", "date-night"],
+        style: "Clean smart casual",
+        tags: ["linen", "smart", "neutral", "date-night"],
+        badge: "SMART CASUAL",
+        vibe: "For dates, creative offices and restaurants with dim lights.",
+        scoreTags: ["smart", "minimal", "night"],
+        imageUrl: "https://via.placeholder.com/480x600.png?text=Smart+Casual"
+      },
+      {
+        sku: "STY-CLR-0003",
+        name: "Color-block hoodie & loose jeans",
+        brand: "Colorwave",
+        gender: "unisex",
+        category: "sets",
+        subcategory: "hoodie & jeans",
+        price: 95,
+        currency: "USD",
+        mainColor: "multi",
+        sizes: ["XS", "S", "M", "L"],
+        fit: "relaxed",
+        material: ["cotton"],
+        season: ["fall", "winter"],
+        occasion: ["weekend", "casual"],
+        style: "Playful street",
+        tags: ["color-block", "hoodie", "weekend"],
+        badge: "WEEKEND DROP",
+        vibe: "For coffee runs, second-hand markets and long playlists.",
+        scoreTags: ["streetwear", "bold"],
+        imageUrl: "https://via.placeholder.com/480x600.png?text=Colorful+Street"
+      },
+      {
+        sku: "STY-MONO-0004",
+        name: "All-black tailored set",
+        brand: "Mono Frame",
+        gender: "men",
+        category: "sets",
+        subcategory: "blazer & trousers",
+        price: 160,
+        currency: "USD",
+        mainColor: "black",
+        sizes: ["S", "M", "L", "XL"],
+        fit: "slim",
+        material: ["wool", "polyester"],
+        season: ["fall", "winter"],
+        occasion: ["smart-casual", "night-out"],
+        style: "Sharp minimal",
+        tags: ["all-black", "tailored", "monochrome"],
+        badge: "MONOCHROME",
+        vibe: "For people who want to look put-together without shouting.",
+        scoreTags: ["minimal", "smart", "night"],
+        imageUrl: "https://via.placeholder.com/480x600.png?text=Mono+Black+Set"
+      },
+      {
+        sku: "STY-ART-0005",
+        name: "Statement knit & wide-leg trousers",
+        brand: "Northside",
+        gender: "women",
+        category: "sets",
+        subcategory: "knit & trousers",
+        price: 140,
+        currency: "USD",
+        mainColor: "green",
+        sizes: ["XS", "S", "M", "L"],
+        fit: "relaxed",
+        material: ["wool", "acrylic"],
+        season: ["fall", "winter"],
+        occasion: ["gallery", "creative"],
+        style: "Bold & artistic",
+        tags: ["statement knit", "wide-leg", "gallery"],
+        badge: "GALLERY READY",
+        vibe: "For exhibitions, concerts and being the interesting one in the room.",
+        scoreTags: ["artistic", "bold", "night"],
+        imageUrl: "https://via.placeholder.com/480x600.png?text=Artistic+Look"
+      },
+      {
+        sku: "STY-TECH-0006",
+        name: "Tech shell jacket & cargo pants",
+        brand: "Night Shift",
+        gender: "unisex",
+        category: "outerwear",
+        subcategory: "tech jacket",
+        price: 175,
+        currency: "USD",
+        mainColor: "charcoal",
+        sizes: ["S", "M", "L"],
+        fit: "regular",
+        material: ["nylon", "polyester"],
+        season: ["fall", "winter"],
+        occasion: ["street", "travel"],
+        style: "Urban techwear",
+        tags: ["technical", "cargo", "street"],
+        badge: "STREET TECH",
+        vibe: "For late-night city walks, travel and bad weather.",
+        scoreTags: ["techwear", "streetwear", "night"],
+        imageUrl: "https://via.placeholder.com/480x600.png?text=Techwear"
+      },
+      {
+        sku: "STY-COZY-0007",
+        name: "Cream sweatshirt & tapered joggers",
+        brand: "Soft Line",
+        gender: "unisex",
+        category: "sets",
+        subcategory: "sweatshirt & joggers",
+        price: 89,
+        currency: "USD",
+        mainColor: "cream",
+        sizes: ["XS", "S", "M", "L", "XL"],
+        fit: "relaxed",
+        material: ["cotton", "polyester"],
+        season: ["fall", "winter"],
+        occasion: ["home", "study"],
+        style: "Cozy minimal",
+        tags: ["sweatshirt", "joggers", "neutral"],
+        badge: "OFF-DUTY",
+        vibe: "For study days, long Netflix sessions and creative work at home.",
+        scoreTags: ["cozy", "minimal"],
+        imageUrl: "https://via.placeholder.com/480x600.png?text=Cozy+Set"
+      },
+      {
+        sku: "STY-ATH-0008",
+        name: "Performance tee & slim joggers",
+        brand: "MoveLab",
+        gender: "men",
+        category: "activewear",
+        subcategory: "top & bottoms",
+        price: 79,
+        currency: "USD",
+        mainColor: "navy",
+        sizes: ["S", "M", "L", "XL"],
+        fit: "slim",
+        material: ["polyester", "elastane"],
+        season: ["spring", "summer", "fall"],
+        occasion: ["gym", "running"],
+        style: "Athletic minimal",
+        tags: ["performance", "gym", "sport"],
+        badge: "GYM MODE",
+        vibe: "For workouts, runs and days you move a lot.",
+        scoreTags: ["athletic", "minimal"],
+        imageUrl: "https://via.placeholder.com/480x600.png?text=Athletic+Set"
+      }
+    ];
+
+    // ======================
+    // 2. יצירת ~200 מוצרים שונים מהבסיס (וריאציות צבע/וריאנט)
+    // ======================
+    const products = (() => {
+      const colors = ["black", "white", "grey", "navy", "olive", "brown", "beige", "cream"];
+      const items = [];
+      let id = 1;
+      const variantsPerBase = 40; // 8 * 40 = 320, נעצור ב-200
+
+      baseProducts.forEach((base) => {
+        for (let v = 0; v < variantsPerBase && items.length < 200; v++) {
+          const color = colors[v % colors.length];
+          items.push({
+            ...base,
+            id: id++,
+            sku: base.sku + "-" + (v + 1),
+            name: base.name + " (" + color + ", #" + (v + 1) + ")",
+            mainColor: color,
+            availableColors: [color],
+            stockStatus: "in_stock",
+            reviewsCount: Math.floor(Math.random() * 200),
+            rating: +(3.8 + Math.random() * 1.2).toFixed(1)
+          });
+        }
+      });
+
+      return items;
+    })();
+
+    // ======================
+    // 3. "מודל בינה" – ניקוד סטייל + נוחות + נועזות + צבעים + תקציב
+    // ======================
+    const styleScores = {
+      streetwear: 0,
+      minimal: 0,
+      bold: 0,
+      smart: 0,
+      night: 0,
+      techwear: 0,
+      athletic: 0,
+      cozy: 0,
+      artistic: 0
+    };
+
+    let riskScore = 0;
+    let comfortScore = 0;
+    const colorCounts = {};
+    let budgetHint = null; // low / mid / high / null
+
+    const chatHistory = [];
+
+    function bumpStyleScoresByTags(scoreTags, weight) {
+      scoreTags.forEach(tag => {
+        if (styleScores.hasOwnProperty(tag)) {
+          styleScores[tag] += weight;
+        }
+      });
+    }
+
+    function safeAdd(obj, key, delta) {
+      obj[key] = (obj[key] || 0) + delta;
+    }
+
+    // ניתוח טקסט חכם יותר – כמעט כל דבר שהמשתמש כותב נכנס לאיזה מודל
+    function analyzeChatText(rawText) {
+      const text = rawText.toLowerCase();
+
+      // רגשות בסיסיים – לא קריטי, אבל נותן צבע
+      const hates = ["שונא", "מגעיל", "מכוער", "לא סובל", "hate"];
+      const loves = ["אוהב", "מת על", "חולה על", "love"];
+
+      if (hates.some(w => text.includes(w))) {
+        riskScore -= 0.3;
+      }
+      if (loves.some(w => text.includes(w))) {
+        riskScore += 0.3;
+      }
+
+      // תקציב
+      if (text.includes("זול") || text.includes("לא יקר") || text.includes("בזול") || text.includes("cheap") || text.includes("budget")) {
+        budgetHint = "low";
+      }
+      if (text.includes("מותגים") || text.includes("מותג") || text.includes("יקר") || text.includes("יוקרתי") || text.includes("premium") || text.includes("luxury")) {
+        budgetHint = "high";
+      }
+      if (text.includes("רגיל") || text.includes("לא אכפת לי המחיר כל עוד סביר") || text.includes("אמצע")) {
+        budgetHint = "mid";
+      }
+
+      // נוחות מול חדות
+      if (text.includes("נוח") || text.includes("oversized") || text.includes("רחב") || text.includes("טרנינג") || text.includes("hoodie")) {
+        comfortScore += 1.2;
+        styleScores.cozy += 0.8;
+      }
+      if (text.includes("מחויט") || text.includes("משופשף") || text.includes("חד") || text.includes("סקיני") || text.includes("slim")) {
+        comfortScore -= 0.3;
+        styleScores.smart += 0.7;
+      }
+
+      // צבעוניות / נועזות
+      if (text.includes("צבעוני") || text.includes("משוגע") || text.includes("מיוחד") || text.includes("statement") || text.includes("different")) {
+        riskScore += 1.2;
+        styleScores.bold += 1;
+        styleScores.artistic += 0.7;
+      }
+      if (text.includes("שחור") || text.includes("לבן") || text.includes("מינימל") || text.includes("נקי") || text.includes("פשוט")) {
+        styleScores.minimal += 1.3;
+      }
+
+      // הקשרים – עבודה / לימודים / יציאות
+      if (text.includes("עבודה") || text.includes("office") || text.includes("משרד")) {
+        styleScores.smart += 1;
+      }
+      if (text.includes("לימודים") || text.includes("אוניברסיטה") || text.includes("קמפוס")) {
+        styleScores.cozy += 0.6;
+        styleScores.minimal += 0.6;
+      }
+      if (text.includes("יציאה") || text.includes("מסיבה") || text.includes("club") || text.includes("night")) {
+        styleScores.night += 1;
+        riskScore += 0.4;
+      }
+
+      // סגנונות מפורשים
+      if (text.includes("street") || text.includes("סטריט") || text.includes("היפ הופ")) {
+        styleScores.streetwear += 1.5;
+      }
+      if (text.includes("טק") || text.includes("techwear") || text.includes("נינג’ה") || text.includes("פונקציונלי")) {
+        styleScores.techwear += 1.3;
+      }
+      if (text.includes("ספורט") || text.includes("חדר כושר") || text.includes("gym") || text.includes("ריצה")) {
+        styleScores.athletic += 1.3;
+      }
+      if (text.includes("אמנות") || text.includes("גלריה") || text.includes("art") || text.includes("אמן")) {
+        styleScores.artistic += 1.3;
+      }
+    }
+
+    function generateProfileText(likedProducts) {
+      const totalLikes = likedProducts.length;
+      const entries = Object.entries(styleScores).filter(([k, v]) => v > -2); // גם שליליים חלשים נחשבים
+
+      if (totalLikes < 4) {
+        return "אני צריך לפחות 4–5 לוקים שאהבת כדי להוציא לך פרופיל חכם.\nתמשיך לסוויפ ואז תלחץ שוב על 'צור לי פרופיל סטייל חכם'.";
+      }
+      if (entries.length === 0) {
+        return "אין לי מספיק מידע על סגנונות ברורים.\nתנסה לבחור לוקים שאתה באמת מתחבר אליהם – אחרי עוד כמה סוויפים נוכל לבנות פרופיל.";
+      }
+
+      entries.sort((a, b) => b[1] - a[1]);
+      const styleLabels = {
+        streetwear: "סטריטוור מודרני",
+        minimal: "מינימליסטי נקי",
+        bold: "בולט ומושך תשומת לב",
+        smart: "אלגנט חכם (smart casual)",
+        night: "לוקי ערב / לילה",
+        techwear: "טק־וור אורבני",
+        athletic: "ספורטיבי/אקטיבי",
+        cozy: "קוזי ונינוח",
+        artistic: "אמנותי וייחודי"
+      };
+
+      const top = entries.slice(0, 3);
+      const coreStyles = top.map(([k]) => styleLabels[k] || k);
+
+      let result = `על בסיס הלוקים שאהבת (${totalLikes} מתוך ${products.length}), והדברים שסיפרת בצ'אט, נראה שהליבה שלך היא:\n• ${coreStyles.join(" + ")}\n`;
+
+      // פירוט יותר עמוק
+      const hasStreet = top.some(([k]) => k === "streetwear");
+      const hasMinimal = top.some(([k]) => k === "minimal");
+      const hasBold = top.some(([k]) => k === "bold");
+      const hasSmart = top.some(([k]) => k === "smart");
+      const hasNight = top.some(([k]) => k === "night");
+      const hasTech = top.some(([k]) => k === "techwear");
+      const hasAthletic = top.some(([k]) => k === "athletic");
+      const hasCozy = top.some(([k]) => k === "cozy");
+      const hasArtistic = top.some(([k]) => k === "artistic");
+
+      if (hasStreet && hasMinimal) {
+        result += "\n• אתה נמשך לסטריטוור אבל עם ניקיון, צבעים רגועים וסילואטות לא צעקניות – לוקים שנראים כאילו השקעת, אבל בלי להרגיש מחופש.";
+      }
+      if (hasSmart) {
+        result += "\n• יש לך צד של smart casual – בגדים שיכולים לעבוד במשרד, בדייט וביציאה, בלי להיות פורמליים מדי.";
+      }
+      if (hasBold) {
+        result += "\n• אתה פתוח לפריט אחד שהוא 'סטייטמנט' – צבע, הדפס או גזרה שמבדילים אותך משאר האנשים בחדר.";
+      }
+      if (hasNight) {
+        result += "\n• חלק משמעותי ממה שאהבת מתאים לערב וליציאות – צבעים כהים יותר, קווים חדים יותר ולוקים שנראים טוב בתאורה נמוכה.";
+      }
+      if (hasTech) {
+        result += "\n• יש לך חיבה ללוקים טכניים/פונקציונליים – דברים שעובדים בעיר, בנסיעות ובמזג אוויר משתנה.";
+      }
+      if (hasAthletic) {
+        result += "\n• יש מקום לספורטיבי – בגדים שמתאימים לגוף בתנועה, לאימונים או לימים שאתה זז הרבה.";
+      }
+      if (hasCozy) {
+        result += "\n• נוחות היא גורם משמעותי אצלך – סטים נעימים, בדים רכים ובגדי בית שאפשר לצאת איתם בלי להיראות מוזנח.";
+      }
+      if (hasArtistic) {
+        result += "\n• אתה מעריך בגדים עם אופי – טקסטורות, צבעים או פרופורציות שמרגישים יותר כמו אמירה מאשר 'עוד טי שירט'.";
+      }
+
+      // צבעים
+      const colorEntries = Object.entries(colorCounts).sort((a, b) => b[1] - a[1]);
+      if (colorEntries.length > 0) {
+        const topColors = colorEntries.slice(0, 2).map(([c]) => c).join(", ");
+        result += `\n\n• מבחינת צבעים, אתה נמשך בעיקר ל: ${topColors}.`;
+      }
+
+      // תקציב
+      if (budgetHint === "low") {
+        result += "\n\n• אתה רגיש למחיר – שווה לבנות לך מלתחה חכמה סביב מעט פריטים חזקים ולא לקפוץ ישר למותגים כבדים.";
+      } else if (budgetHint === "mid") {
+        result += "\n\n• מבחינת תקציב אתה מחפש איזון – לא הכי זול, לא לוקס, אבל שתהיה תחושת איכות.";
+      } else if (budgetHint === "high") {
+        result += "\n\n• אתה פתוח להשקיע יותר בבגדים – אפשר לעבוד עם מותגים/פריטים איכותיים שיחזיקו זמן ויתנו תחושת 'לוק בנוי'.";
+      }
+
+      // החזרות על עונות/שימושים
+      const occasions = likedProducts.reduce(
+        (acc, p) => {
+          (p.occasion || []).forEach((o) => {
+            acc[o] = (acc[o] || 0) + 1;
+          });
+          return acc;
+        },
+        {}
+      );
+      const sortedOcc = Object.entries(occasions).sort((a, b) => b[1] - a[1]);
+      if (sortedOcc.length > 0) {
+        const topOcc = sortedOcc.slice(0, 3).map(([o]) => o).join(", ");
+        result += `\n\n• רוב הלוקים שבחרת מתאימים יותר ל: ${topOcc}.`;
+      }
+
+      // נועזות / נוחות – פרופיל
+      if (riskScore > 3) {
+        result += "\n\n• מבחינת נועזות, אתה לא מפחד לבלוט – אפשר לדחוף אותך לעוד קצת צבע, טקסטורה וגזרות מיוחדות בלי לשבור לך את הביטחון.";
+      } else if (riskScore < 1) {
+        result += "\n\n• אתה מעדיף לשמור על אזור בטוח יחסית – בייסיק חכם, צבעים רגועים ופחות ניסיונות קיצוניים.";
+      } else {
+        result += "\n\n• אתה נמצא באמצע מבחינת נועזות – פתוח לנסות, אבל עדיין רוצה להרגיש בשליטה בלוק.";
+      }
+
+      if (comfortScore > 3) {
+        result += "\n• נוחות היא תנאי כמעט בסיסי אצלך – חשוב שהבגדים לא ירגישו כמו תחפושת.";
+      } else if (comfortScore < 0) {
+        result += "\n• אתה מוכן לוותר קצת על נוחות בשביל לוק חד יותר.";
+      }
+
+      // הצעות פרקטיות – קטסול קפוסל
+      const seenCats = new Set();
+      const capsule = [];
+      for (const p of likedProducts) {
+        if (!seenCats.has(p.category)) {
+          seenCats.add(p.category);
+          capsule.push(p);
+        }
+        if (capsule.length >= 3) break;
+      }
+
+      result += "\n\nמה הלאה?\n1. קפסולת התחלה סביבך יכולה להיבנות מ:";
+      capsule.forEach((p, i) => {
+        result += `\n   ${i + 1}. ${p.name} – ${p.brand} (${p.style})`;
+      });
+      result += "\n2. להוסיף 1–2 פריטים טיפה נועזים יותר כדי לבדוק גבולות.\n3. להשאיר לוק אחד 'בטוח' לימים שאתה לא בא mood להתעסק עם בגדים.\n";
+
+      return result;
+    }
+
+    // ======================
+    // 4. UI – DOM והפעלה
+    // ======================
+    const chatLogEl = document.getElementById("chat-log");
+    const chatInputEl = document.getElementById("chat-input");
+    const chatSendBtn = document.getElementById("chat-send");
+
+    const swipeCardEl = document.getElementById("swipe-card");
+    const swipePanelEl = document.getElementById("swipe-panel");
+    const btnLike = document.getElementById("btn-like");
+    const btnSkip = document.getElementById("btn-skip");
+    const swipeCounterEl = document.getElementById("swipe-counter");
+
+    const likedListEl = document.getElementById("liked-list");
+    const btnGenerateProfile = document.getElementById("btn-generate-profile");
+    const profileOutputEl = document.getElementById("profile-output");
+
+    let currentIndex = 0;
+    const likedProducts = [];
+
+    function addChatMessage(role, text) {
+      const row = document.createElement("div");
+      row.className = "chat-row " + role;
+      const roleSpan = document.createElement("span");
+      roleSpan.className = "role";
+      roleSpan.textContent = role === "user" ? "אתה:" : "STYLO:";
+      const textSpan = document.createElement("span");
+      textSpan.className = "text";
+      textSpan.textContent = " " + text;
+      row.appendChild(roleSpan);
+      row.appendChild(textSpan);
+      chatLogEl.appendChild(row);
+      chatLogEl.scrollTop = chatLogEl.scrollHeight;
+    }
+
+    function renderCurrentProduct() {
+      if (currentIndex >= products.length) {
+        swipeCardEl.innerHTML = "<p>סיימת לעבור על כל " + products.length + " הלוקים במערכת הדמו.</p><p>עכשיו הזמן לייצר פרופיל סטייל בצד ימין.</p>";
+        swipeCounterEl.textContent = "אין עוד לוקים · אתה ב-100% מהדאטה.";
+        btnLike.disabled = true;
+        btnSkip.disabled = true;
+        return;
+      }
+
+      const p = products[currentIndex];
+      swipeCardEl.innerHTML = `
+        <div id="swipe-card-header">
+          <div>
+            <span style="font-size:0.75rem;color:#9ca3af;">Look ${currentIndex + 1} / ${products.length}</span>
+          </div>
+          <div>
+            <span class="badge-small">${p.badge || "STYLO PICK"}</span>
+          </div>
+        </div>
+        <div id="swipe-card-main">
+          <div class="product-image">
+            ${
+              p.imageUrl
+                ? `<img src="${p.imageUrl}" alt="${p.name}" />`
+                : `<div class="image-placeholder">STYLO LOOK</div>`
+            }
+          </div>
+          <h3>${p.name}</h3>
+          <div class="product-meta">
+            מותג: ${p.brand} · מחיר: ${p.price} ${p.currency}<br/>
+            קטגוריה: ${p.category} / ${p.subcategory} · מין: ${p.gender}<br/>
+            צבע: ${p.mainColor} · מידות זמינות: ${p.sizes.join(", ")}
+          </div>
+          <div class="product-tags">
+            ${p.tags.map(t => `<span>${t}</span>`).join(" ")}
+          </div>
+          <div class="product-vibe">${p.vibe}</div>
+          <div class="product-extra">
+            דירוג ממוצע: ${p.rating.toFixed(1)} ⭐ · מבוסס על ${p.reviewsCount} ביקורות.<br/>
+            עונות: ${(p.season || []).join(", ")} · שימוש: ${(p.occasion || []).join(", ")}
+          </div>
+        </div>
+      `;
+      swipeCounterEl.textContent = `תן ♥ או ✕ · הלוק הזה מייצג אחד מתוך כ-${products.length} לוקים במערכת.`;
+    }
+
+    function renderLikedList() {
+      if (likedProducts.length === 0) {
+        likedListEl.textContent = "עדיין לא בחרת לוקים. תתחיל לסוויפ ♥";
+        return;
+      }
+      const ul = document.createElement("ul");
+      likedProducts.forEach(p => {
+        const li = document.createElement("li");
+        li.textContent = p.name + " · " + p.brand + " (" + p.style + ")";
+        ul.appendChild(li);
+      });
+      likedListEl.innerHTML = "";
+      likedListEl.appendChild(ul);
+    }
+
+    function highlightSwipePanel() {
+      swipeCardEl.classList.add("swipe-highlight");
+      swipePanelEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => {
+        swipeCardEl.classList.remove("swipe-highlight");
+      }, 600);
+    }
+
+    function handleChatSend() {
+      const text = chatInputEl.value.trim();
+      if (!text) return;
+      addChatMessage("user", text);
+      chatHistory.push(text);
+      chatInputEl.value = "";
+
+      const lower = text.toLowerCase();
+      let reply = "";
+
+      if (
+        lower.includes("לא יודע") ||
+        lower.includes("לא יודעת") ||
+        lower.includes("אין לי סטייל") ||
+        lower.includes("אין לי סגנון") ||
+        lower.includes("no idea") ||
+        lower.includes("dont know") ||
+        lower.includes("don't know")
+      ) {
+        reply = "מושלם. אתה *לא* צריך לדעת מה הסטייל שלך.\nאני לומד ממך דרך הטקסט ומה שאתה מסוויפ.\nפשוט תתחיל לסוויפ על הלוקים באמצע – משם אני בונה את הפרופיל שלך.";
+        highlightSwipePanel();
+      } else {
+        analyzeChatText(text);
+        reply =
+          "קיבלתי. תרגמתי את מה שכתבת למשקלי סטייל, רמת נוחות ונועזות.\nעכשיו תעבור לסוויפ על הלוקים – כל ♥ או ✕ יעזרו לי לדייק את התמונה שלך.";
+        highlightSwipePanel();
+      }
+
+      addChatMessage("ai", reply);
+    }
+
+    const chatSendBtnEl = document.getElementById("chat-send");
+    chatSendBtnEl.addEventListener("click", handleChatSend);
+    chatInputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        handleChatSend();
+      }
+    });
+
+    btnLike.addEventListener("click", () => {
+      if (currentIndex >= products.length) return;
+      const p = products[currentIndex];
+      likedProducts.push(p);
+      bumpStyleScoresByTags(p.scoreTags || [], 1.5);
+
+      // נוחות/נועזות/צבע
+      if (p.fit === "oversized" || p.fit === "relaxed") {
+        comfortScore += 0.4;
+      }
+      if ((p.scoreTags || []).includes("bold") || (p.scoreTags || []).includes("artistic")) {
+        riskScore += 0.4;
+      }
+      safeAdd(colorCounts, p.mainColor || "unknown", 1);
+
+      renderLikedList();
+      currentIndex++;
+      renderCurrentProduct();
+    });
+
+    btnSkip.addEventListener("click", () => {
+      if (currentIndex >= products.length) return;
+      const p = products[currentIndex];
+      bumpStyleScoresByTags(p.scoreTags || [], -0.5);
+      if ((p.scoreTags || []).includes("bold") || (p.scoreTags || []).includes("artistic")) {
+        riskScore -= 0.2;
+      }
+      currentIndex++;
+      renderCurrentProduct();
+    });
+
+    btnGenerateProfile.addEventListener("click", () => {
+      const text = generateProfileText(likedProducts);
+      profileOutputEl.textContent = text;
+      profileOutputEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+
+    // התחלה – הודעת מערכת + הלוק הראשון
+    addChatMessage(
+      "ai",
+      "ברוך הבא ל-STYLO 2.0.\nתכתוב לי איך אתה מרגיש עם הבגדים שלך, מה אתה אוהב/שונא, איפה אתה הולך להיות (עבודה, לימודים, יציאות) – או שפשוט תרשום 'לא יודע'.\nאחר כך תתחיל לסוויפ על הלוקים באמצע ואני אבנה לך פרופיל סטייל חכם מתוך מה שאתה עושה, לא מה שאתה חושב על עצמך."
+    );
+    renderCurrentProduct();
+  </script>
+</body>
+</html>
